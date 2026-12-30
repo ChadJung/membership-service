@@ -196,3 +196,17 @@ input:focus-visible, select:focus-visible, button:focus-visible {
   .log li { animation: none; }
   .node { transition: none; }
 }
+
+/* ---------- session & steps ---------- */
+[hidden] { display: none !important; }
+.auth-box { display: grid; gap: .5rem; padding-bottom: .75rem; border-bottom: 1px dashed var(--line); }
+.session {
+  display: flex; align-items: center; gap: .5rem; font-size: .82rem;
+  padding: .55rem .75rem; border-radius: 8px; background: #E9F6F4; border: 1px solid #B9DED9;
+}
+.session-dot { width: .5rem; height: .5rem; border-radius: 50%; background: var(--mint); }
+.btn-small { margin-left: auto; padding: .2rem .6rem; font-size: .76rem; }
+.step {
+  display: inline-grid; place-items: center; width: 1.35rem; height: 1.35rem;
+  border-radius: 50%; background: var(--ink); color: #fff; font-family: var(--mono); font-size: .72rem;
+}

@@ -71,7 +71,7 @@ function renderMembership(m) {
     </div>
     <div class="meta">사용자 <b>${m.user_id}</b> · 상태 <b>${m.status}</b></div>
     <div class="meta">구독일 <b>${(m.subscribed_at || '').slice(0, 10)}</b> · 만료일 <b>${(m.expired_at || '').slice(0, 16).replace('T', ' ')}</b></div>`;
-  $('btnCancel').disabled = cancelled;
+  $('btnCancel').disabled = cancelled || !accessToken;
 }
 
 function renderBenefits(list) {
@@ -115,16 +115,31 @@ async function lookup() {
   } catch { renderMembership(null); }
 }
 
-$('btnLogin').addEventListener('click', async () => {
-  accessToken = null;
+/* Actions marked data-auth stay locked until there is a token. */
+function setSession(token, label) {
+  accessToken = token;
+  $('loginForm').hidden = !!token;
+  $('session').hidden = !token;
+  $('sessionName').textContent = label ?? '';
+  document.querySelectorAll('[data-auth]').forEach((el) => { el.disabled = !token; });
+  if (!token) $('btnCancel').disabled = true;
+}
+
+$('loginForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
   try {
-    const t = await call('auth', 'POST', '/api/v1/auth/login',
-        { email: $('email').value, password: $('password').value });
-    accessToken = t.access_token;
+    const email = $('email').value;
+    const t = await call('auth', 'POST', '/api/v1/auth/login', { email, password: $('password').value });
+    setSession(t.access_token, `${email} (ID ${t.account_id})`);
     $('userId').value = t.account_id;
     log('auth', `로그인 완료 (사용자 ID ${t.account_id})`);
     await lookup();
   } catch { /* logged */ }
+});
+
+$('btnLogout').addEventListener('click', () => {
+  setSession(null);
+  log('auth', '로그아웃');
 });
 
 $('btnLookup').addEventListener('click', lookup);
