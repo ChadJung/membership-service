@@ -108,8 +108,8 @@ services:
       DB_USERNAME: root
       DB_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root1234}
       KAFKA_BOOTSTRAP_SERVERS: kafka:29092
-    ports:
-      - "8081:8081"
+    expose:
+      - "8081"
 
   payment-service:
     build:
@@ -131,8 +131,8 @@ services:
       DB_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root1234}
       KAFKA_BOOTSTRAP_SERVERS: kafka:29092
       MEMBER_SERVICE_URL: http://member-service:8081
-    ports:
-      - "8082:8082"
+    expose:
+      - "8082"
 
   benefit-service:
     build:
@@ -157,8 +157,28 @@ services:
       KAFKA_BOOTSTRAP_SERVERS: kafka:29092
       REDIS_HOST: redis
       MEMBER_SERVICE_URL: http://member-service:8081
-    ports:
-      - "8083:8083"
+    expose:
+      - "8083"
+
+  auth-service:
+    build:
+      context: .
+      args:
+        MODULE: auth-service
+    container_name: membership-auth
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      TZ: Asia/Seoul
+      SPRING_PROFILES_ACTIVE: prod
+      DB_HOST: mysql
+      DB_USERNAME: root
+      DB_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root1234}
+      JWT_SECRET: ${JWT_SECRET:-local-dev-only-change-me-please-32bytes-minimum}
+    expose:
+      - "8084"
 
   api-gateway:
     build:
@@ -168,6 +188,7 @@ services:
     container_name: membership-gateway
     restart: unless-stopped
     depends_on:
+      - auth-service
       - member-service
       - payment-service
       - benefit-service
@@ -176,6 +197,8 @@ services:
       MEMBER_SERVICE_URL: http://member-service:8081
       PAYMENT_SERVICE_URL: http://payment-service:8082
       BENEFIT_SERVICE_URL: http://benefit-service:8083
+      AUTH_SERVICE_URL: http://auth-service:8084
+      JWT_SECRET: ${JWT_SECRET:-local-dev-only-change-me-please-32bytes-minimum}
     ports:
       - "8000:8000"
 

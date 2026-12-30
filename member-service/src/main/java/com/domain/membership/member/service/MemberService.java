@@ -27,13 +27,13 @@ public class MemberService {
     private final MeterRegistry meterRegistry;
 
     @Transactional
-    public MemberResponse subscribe(MemberSubscribeRequest request) {
-        if (memberRepository.existsByUserIdAndStatus(request.userId(), MembershipStatus.ACTIVE)) {
+    public MemberResponse subscribe(Long userId, MemberSubscribeRequest request) {
+        if (memberRepository.existsByUserIdAndStatus(userId, MembershipStatus.ACTIVE)) {
             throw new BusinessException(ErrorCode.ALREADY_SUBSCRIBED);
         }
 
         Member member = Member.builder()
-                .userId(request.userId())
+                .userId(userId)
                 .grade(request.grade())
                 .build();
 

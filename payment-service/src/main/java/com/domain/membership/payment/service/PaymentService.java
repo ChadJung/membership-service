@@ -34,7 +34,7 @@ public class PaymentService {
     private final ApplicationEventPublisher eventPublisher;
 
     @Transactional
-    public PaymentResponse processPayment(PaymentRequest request) {
+    public PaymentResponse processPayment(Long userId, PaymentRequest request) {
         // Idempotent retry: a replayed request returns the original payment
         // without charging again.
         if (request.idempotencyKey() != null) {
@@ -46,8 +46,9 @@ public class PaymentService {
         }
 
         // Live authorization against member-service; the fee comes from the
-        // grade enum, never from the client request.
-        MemberSnapshot member = memberClient.getActiveMember(request.userId());
+        // grade enum, never from the client request. userId comes from the
+        // gateway-verified JWT (X-User-Id), not the request body.
+        MemberSnapshot member = memberClient.getActiveMember(userId);
 
         // One charge per billing cycle: reject while a completed payment still
         // covers the current period.

@@ -20,9 +20,17 @@ public enum ErrorCode {
     // Benefit
     BENEFIT_NOT_AVAILABLE(HttpStatus.BAD_REQUEST, "BENEFIT_001", "사용 가능한 혜택이 없습니다."),
 
+    // Auth
+    EMAIL_ALREADY_EXISTS(HttpStatus.CONFLICT, "AUTH_001", "이미 가입된 이메일입니다."),
+    INVALID_CREDENTIALS(HttpStatus.UNAUTHORIZED, "AUTH_002", "이메일 또는 비밀번호가 올바르지 않습니다."),
+    INVALID_TOKEN(HttpStatus.UNAUTHORIZED, "AUTH_003", "유효하지 않거나 만료된 토큰입니다."),
+    ACCOUNT_NOT_FOUND(HttpStatus.NOT_FOUND, "AUTH_004", "계정 정보를 찾을 수 없습니다."),
+    AUTHENTICATION_REQUIRED(HttpStatus.UNAUTHORIZED, "AUTH_005", "로그인이 필요합니다."),
+
     // Common
     INVALID_INPUT(HttpStatus.BAD_REQUEST, "COMMON_001", "잘못된 입력값입니다."),
-    INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "COMMON_002", "서버 내부 오류가 발생했습니다.");
+    INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "COMMON_002", "서버 내부 오류가 발생했습니다."),
+    ACCESS_DENIED(HttpStatus.FORBIDDEN, "COMMON_003", "본인 또는 관리자만 수행할 수 있는 작업입니다.");
 
     private final HttpStatus httpStatus;
     private final String code;

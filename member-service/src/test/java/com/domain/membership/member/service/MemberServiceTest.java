@@ -46,12 +46,12 @@ class MemberServiceTest {
     @DisplayName("멤버십 가입 성공")
     void subscribe_success() {
         // given
-        MemberSubscribeRequest request = new MemberSubscribeRequest(1L, MembershipGrade.BASIC);
+        MemberSubscribeRequest request = new MemberSubscribeRequest(MembershipGrade.BASIC);
         given(memberRepository.existsByUserIdAndStatus(1L, MembershipStatus.ACTIVE)).willReturn(false);
         given(memberRepository.save(any(Member.class))).willAnswer(invocation -> invocation.getArgument(0));
 
         // when
-        MemberResponse response = memberService.subscribe(request);
+        MemberResponse response = memberService.subscribe(1L, request);
 
         // then
         assertThat(response.userId()).isEqualTo(1L);
@@ -64,11 +64,11 @@ class MemberServiceTest {
     @DisplayName("이미 활성 멤버십이 있으면 가입 실패")
     void subscribe_alreadySubscribed() {
         // given
-        MemberSubscribeRequest request = new MemberSubscribeRequest(1L, MembershipGrade.BASIC);
+        MemberSubscribeRequest request = new MemberSubscribeRequest(MembershipGrade.BASIC);
         given(memberRepository.existsByUserIdAndStatus(1L, MembershipStatus.ACTIVE)).willReturn(true);
 
         // when & then
-        assertThatThrownBy(() -> memberService.subscribe(request))
+        assertThatThrownBy(() -> memberService.subscribe(1L, request))
                 .isInstanceOf(BusinessException.class);
     }
 

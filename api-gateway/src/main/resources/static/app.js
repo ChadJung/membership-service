@@ -8,6 +8,8 @@ function userId() {
   return Number($('userId').value);
 }
 
+let accessToken = null;
+
 /* ---------- log & architecture pulse ---------- */
 
 function log(service, message, isError = false) {
@@ -35,7 +37,10 @@ async function call(service, method, path, body) {
   log(service, `${method} ${path}`);
   const res = await fetch(path, {
     method,
-    headers: body ? { 'Content-Type': 'application/json' } : undefined,
+    headers: {
+      ...(body && { 'Content-Type': 'application/json' }),
+      ...(accessToken && { Authorization: `Bearer ${accessToken}` }),
+    },
     body: body ? JSON.stringify(body) : undefined,
   });
   const json = await res.json().catch(() => null);
@@ -110,12 +115,24 @@ async function lookup() {
   } catch { renderMembership(null); }
 }
 
+$('btnLogin').addEventListener('click', async () => {
+  accessToken = null;
+  try {
+    const t = await call('auth', 'POST', '/api/v1/auth/login',
+        { email: $('email').value, password: $('password').value });
+    accessToken = t.access_token;
+    $('userId').value = t.account_id;
+    log('auth', `로그인 완료 (사용자 ID ${t.account_id})`);
+    await lookup();
+  } catch { /* logged */ }
+});
+
 $('btnLookup').addEventListener('click', lookup);
 
 $('btnSubscribe').addEventListener('click', async () => {
   try {
     const m = await call('member', 'POST', '/api/v1/memberships',
-        { user_id: userId(), grade: $('grade').value });
+        { grade: $('grade').value });
     pulse('kafka');
     log('kafka', 'membership-events ← SUBSCRIBED');
     renderMembership(m);
@@ -146,7 +163,7 @@ $('btnHistory').addEventListener('click', async () => {
 $('btnPay').addEventListener('click', async () => {
   try {
     const p = await call('payment', 'POST', '/api/v1/payments',
-        { user_id: userId(), payment_method: 'CARD' });
+        { payment_method: 'CARD' });
     pulse('kafka');
     log('kafka', `payment-events ← COMPLETED ${KRW(p.amount)} (member-service가 만료일을 갱신합니다)`);
     // Renewal is eventually consistent: re-read the membership after the

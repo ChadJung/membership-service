@@ -65,7 +65,7 @@ class PaymentServiceTest {
         given(paymentRepository.save(any(Payment.class))).willAnswer(inv -> inv.getArgument(0));
 
         // when
-        PaymentResponse response = paymentService.processPayment(new PaymentRequest(1001L, "CARD", null));
+        PaymentResponse response = paymentService.processPayment(1001L, new PaymentRequest("CARD", null));
 
         // then
         assertThat(response.status()).isEqualTo(PaymentStatus.COMPLETED);
@@ -83,7 +83,7 @@ class PaymentServiceTest {
                 .willThrow(new BusinessException(ErrorCode.MEMBERSHIP_NOT_FOUND));
 
         // when & then
-        assertThatThrownBy(() -> paymentService.processPayment(new PaymentRequest(1001L, "CARD", null)))
+        assertThatThrownBy(() -> paymentService.processPayment(1001L, new PaymentRequest("CARD", null)))
                 .isInstanceOf(BusinessException.class);
         verify(paymentRepository, never()).save(any());
     }
@@ -99,7 +99,7 @@ class PaymentServiceTest {
                 .willAnswer(inv -> inv.getArgument(0));
 
         // when & then
-        assertThatThrownBy(() -> paymentService.processPayment(new PaymentRequest(1001L, "CARD", null)))
+        assertThatThrownBy(() -> paymentService.processPayment(1001L, new PaymentRequest("CARD", null)))
                 .isInstanceOf(BusinessException.class);
         verify(paymentRepository, times(2)).save(any(Payment.class)); // 결제 시도 + 실패 저장
     }
@@ -115,7 +115,7 @@ class PaymentServiceTest {
                 .willReturn(true);
 
         // when & then
-        assertThatThrownBy(() -> paymentService.processPayment(new PaymentRequest(1001L, "CARD", null)))
+        assertThatThrownBy(() -> paymentService.processPayment(1001L, new PaymentRequest("CARD", null)))
                 .isInstanceOf(BusinessException.class)
                 .extracting("errorCode").isEqualTo(ErrorCode.PAYMENT_ALREADY_PAID);
         verify(paymentRepository, never()).save(any());
@@ -133,7 +133,7 @@ class PaymentServiceTest {
 
         // when
         PaymentResponse response = paymentService.processPayment(
-                new PaymentRequest(1001L, "CARD", "key-123"));
+                1001L, new PaymentRequest("CARD", "key-123"));
 
         // then
         assertThat(response.transactionId()).isEqualTo("tx-1");

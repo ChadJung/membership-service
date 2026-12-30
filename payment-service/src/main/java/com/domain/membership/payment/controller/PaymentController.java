@@ -20,8 +20,10 @@ public class PaymentController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public ApiResponse<PaymentResponse> processPayment(@RequestBody @Valid PaymentRequest request) {
-        return ApiResponse.success(paymentService.processPayment(request));
+    public ApiResponse<PaymentResponse> processPayment(
+            @RequestHeader("X-User-Id") Long userId,
+            @RequestBody @Valid PaymentRequest request) {
+        return ApiResponse.success(paymentService.processPayment(userId, request));
     }
 
     @GetMapping("/{userId}")

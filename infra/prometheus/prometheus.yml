@@ -10,3 +10,4 @@ scrape_configs:
           - 'member-service:8081'
           - 'payment-service:8082'
           - 'benefit-service:8083'
+          - 'auth-service:8084'

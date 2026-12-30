@@ -32,9 +32,10 @@ class MemberControllerTest {
     @Test
     @DisplayName("POST /api/v1/memberships - 멤버십 가입 API")
     void subscribe_api() throws Exception {
-        MemberSubscribeRequest request = new MemberSubscribeRequest(100L, MembershipGrade.BASIC);
+        MemberSubscribeRequest request = new MemberSubscribeRequest(MembershipGrade.BASIC);
 
         mockMvc.perform(post("/api/v1/memberships")
+                        .header("X-User-Id", "100")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andDo(print())
@@ -49,8 +50,9 @@ class MemberControllerTest {
     @DisplayName("GET /api/v1/memberships/{userId} - 멤버십 조회 API")
     void getMembership_api() throws Exception {
         // Subscribe first
-        MemberSubscribeRequest request = new MemberSubscribeRequest(200L, MembershipGrade.PREMIUM);
+        MemberSubscribeRequest request = new MemberSubscribeRequest(MembershipGrade.PREMIUM);
         mockMvc.perform(post("/api/v1/memberships")
+                .header("X-User-Id", "200")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(request)));
 
@@ -65,15 +67,33 @@ class MemberControllerTest {
     @DisplayName("DELETE /api/v1/memberships/{userId} - 멤버십 해지 API")
     void cancel_api() throws Exception {
         // Subscribe first
-        MemberSubscribeRequest request = new MemberSubscribeRequest(300L, MembershipGrade.BASIC);
+        MemberSubscribeRequest request = new MemberSubscribeRequest(MembershipGrade.BASIC);
         mockMvc.perform(post("/api/v1/memberships")
+                .header("X-User-Id", "300")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(request)));
 
-        // Then cancel
-        mockMvc.perform(delete("/api/v1/memberships/300"))
+        // Then cancel (self-service: caller id matches the path userId)
+        mockMvc.perform(delete("/api/v1/memberships/300")
+                        .header("X-User-Id", "300"))
                 .andDo(print())
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.status").value("CANCELLED"));
+    }
+
+    @Test
+    @DisplayName("DELETE /api/v1/memberships/{userId} - 본인이 아니고 ADMIN도 아니면 403")
+    void cancel_api_forbiddenForOtherUser() throws Exception {
+        MemberSubscribeRequest request = new MemberSubscribeRequest(MembershipGrade.BASIC);
+        mockMvc.perform(post("/api/v1/memberships")
+                .header("X-User-Id", "301")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(request)));
+
+        mockMvc.perform(delete("/api/v1/memberships/301")
+                        .header("X-User-Id", "999"))
+                .andDo(print())
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.error.code").value("COMMON_003"));
     }
 }
