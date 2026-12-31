@@ -46,7 +46,7 @@ Cross-service package roots: `com.domain.membership.{common,member,payment,benef
 
 ### Event Flow
 
-Spring `ApplicationEventPublisher` in-process, then per-service `KafkaEventPublisher` (`@Async @TransactionalEventListener`: after commit, FAILED payment events after rollback) bridges to Kafka as JSON (SNAKE_CASE). Publish events inside a transaction, otherwise they are dropped. Consumers deserialize with the Boot ObjectMapper — keep publisher/consumer Jackson config symmetric. `PaymentEvent` must carry `memberId` (member aggregate id) for the renewal consumer.
+Spring `ApplicationEventPublisher` in-process, then per-service `KafkaEventPublisher` (`@Async @TransactionalEventListener`: after commit, FAILED payment events after rollback) bridges to Kafka as JSON (SNAKE_CASE). Publish events inside a transaction, otherwise they are dropped. Consumers deserialize with the Boot ObjectMapper — keep publisher/consumer Jackson config symmetric. `PaymentEvent` must carry `memberId` (member aggregate id) for the renewal consumer. Delivery is at-least-once, so the renewal consumer records `paymentId` in `processed_payments` in the same transaction and skips repeats.
 
 ### Sample Data
 

@@ -1,7 +1,9 @@
 package com.domain.membership.member.consumer;
 
 import com.domain.membership.common.event.PaymentEvent;
+import com.domain.membership.member.entity.ProcessedPayment;
 import com.domain.membership.member.repository.MemberRepository;
+import com.domain.membership.member.repository.ProcessedPaymentRepository;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
@@ -21,6 +23,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class PaymentEventConsumer {
 
     private final MemberRepository memberRepository;
+    private final ProcessedPaymentRepository processedPaymentRepository;
     private final ObjectMapper objectMapper;
 
     @KafkaListener(topics = "payment-events", groupId = "member-service")
@@ -38,8 +41,17 @@ public class PaymentEventConsumer {
             return;
         }
 
+        // Kafka redelivers after rebalances, restarts and producer retries.
+        if (processedPaymentRepository.existsById(event.paymentId())) {
+            log.info("이미 처리한 결제 이벤트, 건너뜀: paymentId={}", event.paymentId());
+            return;
+        }
+
         memberRepository.findById(event.memberId()).ifPresentOrElse(
                 member -> {
+                    // Same transaction as the renewal: both commit or neither does.
+                    // A concurrent duplicate fails on the primary key and rolls back.
+                    processedPaymentRepository.save(new ProcessedPayment(event.paymentId()));
                     member.renew();
                     log.info("결제 완료 이벤트 수신, 멤버십 갱신: memberId={}, userId={}",
                             event.memberId(), event.userId());
