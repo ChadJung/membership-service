@@ -4,6 +4,7 @@ import com.domain.membership.common.client.MemberSnapshot;
 import com.domain.membership.common.event.PaymentEvent;
 import com.domain.membership.common.exception.BusinessException;
 import com.domain.membership.common.exception.ErrorCode;
+import com.domain.membership.common.type.MembershipStatus;
 import com.domain.membership.payment.client.MemberClient;
 import com.domain.membership.payment.dto.PaymentRequest;
 import com.domain.membership.payment.dto.PaymentResponse;
@@ -113,6 +114,13 @@ public class PaymentService {
             }
             try {
                 MemberSnapshot member = memberClient.getMemberById(lastPayment.getMemberId());
+                // Never charge a cancelled membership. It cannot become active
+                // again, so take it out of the renewal query for good.
+                if (member.status() == MembershipStatus.CANCELLED) {
+                    lastPayment.deschedule();
+                    log.info("해지 회원 정기결제 제외: memberId={}", member.memberId());
+                    continue;
+                }
 
                 Payment renewal = Payment.builder()
                         .memberId(member.memberId())

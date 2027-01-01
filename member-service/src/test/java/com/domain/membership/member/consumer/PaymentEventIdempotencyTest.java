@@ -96,9 +96,10 @@ class PaymentEventIdempotencyTest {
     @Test
     @DisplayName("같은 paymentId의 처리 기록은 두 번 저장할 수 없다")
     void processedPayment_duplicateKeyRejected() {
-        processedPaymentRepository.saveAndFlush(new ProcessedPayment(90005L));
+        processedPaymentRepository.saveAndFlush(new ProcessedPayment(90005L, ProcessedPayment.Outcome.RENEWED));
 
-        assertThatThrownBy(() -> processedPaymentRepository.saveAndFlush(new ProcessedPayment(90005L)))
+        assertThatThrownBy(() -> processedPaymentRepository.saveAndFlush(
+                new ProcessedPayment(90005L, ProcessedPayment.Outcome.RENEWED)))
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
 

@@ -65,6 +65,10 @@ public class Member {
     }
 
     public void renew() {
+        // CANCELLED is terminal: joining again creates a new membership row.
+        if (this.status == MembershipStatus.CANCELLED) {
+            throw new IllegalStateException("해지된 멤버십은 갱신할 수 없습니다.");
+        }
         // Extend from the current expiry so paying early never loses the
         // remaining days; fall back to now once the membership has lapsed.
         LocalDateTime now = LocalDateTime.now();
@@ -72,7 +76,6 @@ public class Member {
                 ? this.expiredAt : now;
         this.status = MembershipStatus.ACTIVE;
         this.expiredAt = base.plusMonths(1);
-        this.cancelledAt = null;
         this.updatedAt = now;
     }
 

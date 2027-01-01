@@ -177,6 +177,26 @@ class PaymentServiceTest {
     }
 
     @Test
+    @DisplayName("해지한 회원은 정기결제하지 않고 다음 결제일을 지운다")
+    void processScheduledRenewals_cancelledMember() {
+        // given
+        Payment due = Payment.builder().memberId(1L).amount(2990).paymentMethod("CARD").build();
+        given(paymentRepository.findPaymentsDueForRenewal(eq(PaymentStatus.COMPLETED), any(LocalDateTime.class)))
+                .willReturn(List.of(due));
+        given(memberClient.getMemberById(1L)).willReturn(new MemberSnapshot(
+                1L, 1001L, MembershipGrade.BASIC, MembershipStatus.CANCELLED,
+                LocalDateTime.now().plusDays(1)));
+
+        // when
+        paymentService.processScheduledRenewals();
+
+        // then
+        verify(paymentRepository, never()).save(any());
+        verify(eventPublisher, never()).publishEvent(any());
+        assertThat(due.getNextPaymentDate()).isNull();
+    }
+
+    @Test
     @DisplayName("정기결제 중 일부 건이 실패해도 나머지 건은 계속 처리")
     void processScheduledRenewals_partialFailure() {
         // given

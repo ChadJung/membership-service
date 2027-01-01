@@ -9,7 +9,7 @@ import org.springframework.data.domain.Persistable;
 import java.time.LocalDateTime;
 
 /**
- * Records a payment whose completion event has already renewed a membership.
+ * Records a payment whose completion event has already been handled, and how.
  * Kafka delivers at least once; the primary key on paymentId rejects a second
  * renewal for the same payment.
  */
@@ -25,8 +25,20 @@ public class ProcessedPayment implements Persistable<Long> {
     @Column(nullable = false, updatable = false)
     private LocalDateTime processedAt;
 
-    public ProcessedPayment(Long paymentId) {
+    // Nullable because rows written before this column existed have no value;
+    // all of them were renewals.
+    @Enumerated(EnumType.STRING)
+    @Column(length = 20, updatable = false)
+    private Outcome outcome;
+
+    public enum Outcome {
+        RENEWED,
+        REFUND_REQUIRED
+    }
+
+    public ProcessedPayment(Long paymentId, Outcome outcome) {
         this.paymentId = paymentId;
+        this.outcome = outcome;
         this.processedAt = LocalDateTime.now();
     }
 

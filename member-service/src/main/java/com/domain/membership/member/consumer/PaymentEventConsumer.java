@@ -1,7 +1,10 @@
 package com.domain.membership.member.consumer;
 
 import com.domain.membership.common.event.PaymentEvent;
+import com.domain.membership.common.type.MembershipStatus;
+import com.domain.membership.member.entity.Member;
 import com.domain.membership.member.entity.ProcessedPayment;
+import com.domain.membership.member.entity.ProcessedPayment.Outcome;
 import com.domain.membership.member.repository.MemberRepository;
 import com.domain.membership.member.repository.ProcessedPaymentRepository;
 import com.fasterxml.jackson.core.JsonProcessingException;
@@ -48,15 +51,26 @@ public class PaymentEventConsumer {
         }
 
         memberRepository.findById(event.memberId()).ifPresentOrElse(
-                member -> {
-                    // Same transaction as the renewal: both commit or neither does.
-                    // A concurrent duplicate fails on the primary key and rolls back.
-                    processedPaymentRepository.save(new ProcessedPayment(event.paymentId()));
-                    member.renew();
-                    log.info("결제 완료 이벤트 수신, 멤버십 갱신: memberId={}, userId={}",
-                            event.memberId(), event.userId());
-                },
+                member -> apply(event, member),
                 () -> log.warn("결제 이벤트에 해당하는 회원 없음: memberId={}", event.memberId())
         );
+    }
+
+    // The record is saved in the same transaction as the renewal: both commit or
+    // neither does. A concurrent duplicate fails on the primary key and rolls back.
+    private void apply(PaymentEvent event, Member member) {
+        // The charge can arrive after the member cancelled. The money has been
+        // taken, so keep a trace for a refund instead of reviving the membership.
+        if (member.getStatus() == MembershipStatus.CANCELLED) {
+            processedPaymentRepository.save(new ProcessedPayment(event.paymentId(), Outcome.REFUND_REQUIRED));
+            log.warn("해지된 멤버십의 결제 완료 이벤트, 환불 필요: paymentId={}, memberId={}",
+                    event.paymentId(), event.memberId());
+            return;
+        }
+
+        processedPaymentRepository.save(new ProcessedPayment(event.paymentId(), Outcome.RENEWED));
+        member.renew();
+        log.info("결제 완료 이벤트 수신, 멤버십 갱신: memberId={}, userId={}",
+                event.memberId(), event.userId());
     }
 }

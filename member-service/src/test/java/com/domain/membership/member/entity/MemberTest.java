@@ -76,16 +76,18 @@ class MemberTest {
     }
 
     @Test
-    @DisplayName("멤버십 갱신 시 상태와 만료일 갱신")
-    void renew_membership() {
+    @DisplayName("해지된 멤버십은 갱신할 수 없다")
+    void renew_cancelled_membership_throws() {
         Member member = Member.builder()
                 .userId(1L)
                 .grade(MembershipGrade.BASIC)
                 .build();
         member.cancel();
-        member.renew();
+        java.time.LocalDateTime before = member.getExpiredAt();
 
-        assertThat(member.getStatus()).isEqualTo(MembershipStatus.ACTIVE);
-        assertThat(member.getCancelledAt()).isNull();
+        assertThatThrownBy(member::renew)
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(member.getStatus()).isEqualTo(MembershipStatus.CANCELLED);
+        assertThat(member.getExpiredAt()).isEqualTo(before);
     }
 }
