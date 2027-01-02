@@ -56,6 +56,7 @@ Each service seeds when its table is empty (idempotent, skipped once rows exist)
 
 - Rich entities (`Member.cancel/renew`, `Payment.complete/fail`), `@Builder` + protected no-arg constructor, no setters. DTOs are Java `record`s.
 - Active-membership invariant: subscribe rejects an existing ACTIVE membership; payment/cancel/benefits require ACTIVE, keyed by `userId`.
+- A `userId` can own several member rows (re-joining adds one). Lookups by `userId` alone must take the newest (`findFirstByUserIdOrderByIdDesc`); a single-result `findByUserId` throws on re-joined users.
 - Jackson SNAKE_CASE globally; `BusinessException` + `ErrorCode` (`MEMBER_`/`PAYMENT_`/`BENEFIT_`/`COMMON_` prefixes) → `ApiResponse` wrapper via common's `GlobalExceptionHandler` (picked up by `scanBasePackages = "com.domain.membership"`).
 
 ### Profiles

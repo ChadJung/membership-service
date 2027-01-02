@@ -11,7 +11,9 @@ import java.util.Optional;
 
 public interface MemberRepository extends JpaRepository<Member, Long> {
 
-    Optional<Member> findByUserId(Long userId);
+    // A user keeps one row per membership (re-joining adds a new one), so a
+    // lookup by userId alone must pick the newest row.
+    Optional<Member> findFirstByUserIdOrderByIdDesc(Long userId);
 
     Optional<Member> findByUserIdAndStatus(Long userId, MembershipStatus status);
 

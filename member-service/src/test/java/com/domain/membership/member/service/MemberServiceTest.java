@@ -98,7 +98,7 @@ class MemberServiceTest {
                 .userId(1L)
                 .grade(MembershipGrade.PREMIUM)
                 .build();
-        given(memberRepository.findByUserId(1L)).willReturn(Optional.of(member));
+        given(memberRepository.findFirstByUserIdOrderByIdDesc(1L)).willReturn(Optional.of(member));
 
         // when
         MemberResponse response = memberService.getMembership(1L);

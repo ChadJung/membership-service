@@ -25,7 +25,7 @@ public class InternalMemberController {
 
     @GetMapping("/{userId}")
     public MemberSnapshot getMember(@PathVariable Long userId) {
-        return memberRepository.findByUserId(userId)
+        return memberRepository.findFirstByUserIdOrderByIdDesc(userId)
                 .map(this::toSnapshot)
                 .orElseThrow(() -> new BusinessException(ErrorCode.MEMBERSHIP_NOT_FOUND));
     }

@@ -69,7 +69,7 @@ public class MemberService {
     }
 
     public MemberResponse getMembership(Long userId) {
-        Member member = memberRepository.findByUserId(userId)
+        Member member = memberRepository.findFirstByUserIdOrderByIdDesc(userId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.MEMBERSHIP_NOT_FOUND));
         return MemberResponse.from(member);
     }
